@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useMemo, useState } from 'react';
 import { Check, Loader2, Pencil, Sparkles, Users, Wand2 } from 'lucide-react';
 import { UploadDropzone } from '../components/UploadDropzone.tsx';

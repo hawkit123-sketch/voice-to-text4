@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useRef, useState } from 'react';
 import { Loader2, Upload } from 'lucide-react';
 

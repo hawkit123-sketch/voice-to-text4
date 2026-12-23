@@ -1,5 +1,3 @@
-'use client';
-
 import React, { useState } from 'react';
 import { Loader2, Mic2, RefreshCw, RotateCcw, Wand2 } from 'lucide-react';
 import { WaveformPlayer } from '../components/WaveformPlayer.tsx';
