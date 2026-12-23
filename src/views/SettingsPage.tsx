@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useState } from 'react';
 import { CheckCircle2, Save, XCircle } from 'lucide-react';
 import { updateSettings } from '../lib/api.ts';

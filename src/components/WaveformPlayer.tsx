@@ -1,3 +1,5 @@
+'use client';
+
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Download, Pause, Play, Volume2, VolumeX } from 'lucide-react';
 import { buildDownloadUrl, formatDuration, triggerFileDownload } from '../lib/format.ts';

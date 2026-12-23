@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
-@theme {
-  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
-  --font-sans: "DM Sans", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+@theme inline {
+  --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+  --font-sans: var(--font-dm-sans), "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
   --color-canvas: #060911;
   --color-surface: #0b1020;
@@ -44,7 +44,6 @@
   }
 }
 
-/* Custom studio range sliders */
 input[type="range"].vc-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -81,7 +80,6 @@ input[type="range"].vc-slider::-moz-range-thumb {
   cursor: pointer;
 }
 
-/* Subtle dark scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
