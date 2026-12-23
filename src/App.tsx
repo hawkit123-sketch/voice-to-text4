@@ -1,19 +1,20 @@
+'use client';
+
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Loader2 } from 'lucide-react';
 import { AppShell } from './components/AppShell.tsx';
 import { ToastBar, type ToastMessage } from './components/ToastBar.tsx';
 import { fetchWorkspace } from './lib/api.ts';
-import { DashboardPage } from './pages/DashboardPage.tsx';
-import { DownloadsPage } from './pages/DownloadsPage.tsx';
-import { HomePage } from './pages/HomePage.tsx';
-import { MyProjectsPage } from './pages/MyProjectsPage.tsx';
-import { SettingsPage } from './pages/SettingsPage.tsx';
-import { SpeakerDetectionPage } from './pages/SpeakerDetectionPage.tsx';
-import { TextToSpeechPage } from './pages/TextToSpeechPage.tsx';
-import { VideoToTextPage } from './pages/VideoToTextPage.tsx';
-import { VoiceChangerPage } from './pages/VoiceChangerPage.tsx';
-import { VoiceSeparationPage } from './pages/VoiceSeparationPage.tsx';
+import { DashboardPage } from './views/DashboardPage.tsx';
+import { DownloadsPage } from './views/DownloadsPage.tsx';
+import { HomePage } from './views/HomePage.tsx';
+import { MyProjectsPage } from './views/MyProjectsPage.tsx';
+import { SettingsPage } from './views/SettingsPage.tsx';
+import { SpeakerDetectionPage } from './views/SpeakerDetectionPage.tsx';
+import { TextToSpeechPage } from './views/TextToSpeechPage.tsx';
+import { VideoToTextPage } from './views/VideoToTextPage.tsx';
+import { VoiceChangerPage } from './views/VoiceChangerPage.tsx';
+import { VoiceSeparationPage } from './views/VoiceSeparationPage.tsx';
 import type { PageId, WorkspaceData } from './types.ts';
 
 const VALID_PAGES: PageId[] = [
@@ -30,12 +31,14 @@ const VALID_PAGES: PageId[] = [
 ];
 
 function getInitialPage(): PageId {
+  if (typeof window === 'undefined') return 'home';
   const hash = window.location.hash.replace('#', '') as PageId;
   return VALID_PAGES.includes(hash) ? hash : 'home';
 }
 
 export default function App() {
-  const [activePage, setActivePage] = useState<PageId>(getInitialPage);
+  const [activePage, setActivePage] = useState<PageId>('home');
+  const [hydrated, setHydrated] = useState(false);
   const [workspace, setWorkspace] = useState<WorkspaceData | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -73,6 +76,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    setActivePage(getInitialPage());
+    setHydrated(true);
     void refreshWorkspace();
     const onHashChange = () => {
       const next = getInitialPage();
@@ -84,6 +89,7 @@ export default function App() {
       if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
     };
   }, [refreshWorkspace]);
+  void hydrated;
 
   const handleNavigate = useCallback((page: PageId, projectId?: string) => {
     if (projectId) {
@@ -243,7 +249,6 @@ export default function App() {
         )}
       </AppShell>
       <ToastBar toast={toast} onDismiss={() => setToast(null)} />
-      <SpeedInsights />
     </>
   );
 }

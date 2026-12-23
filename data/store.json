@@ -3,6 +3,75 @@
   "recordings": [],
   "history": [
     {
+      "id": "77a07728-761b-4018-9a19-91d2f700ba42",
+      "timestamp": "2026-12-23T20:46:54.400Z",
+      "action": "Deleted project",
+      "detail": "silent test",
+      "category": "project",
+      "status": "completed"
+    },
+    {
+      "id": "c7f9185b-5a00-43f9-8981-7e37c74bce86",
+      "timestamp": "2026-12-23T20:46:54.151Z",
+      "action": "Separated audio tracks",
+      "detail": "silent test · 5 tracks generated",
+      "category": "separate",
+      "status": "completed",
+      "projectId": "7b4dbecf-c21c-467e-837f-82418b78b8c4"
+    },
+    {
+      "id": "8679e357-66e4-4bec-9033-d7b7c88ab071",
+      "timestamp": "2026-12-23T20:46:51.708Z",
+      "action": "Transcribed & detected speakers",
+      "detail": "silent test · 1 speaker · 1 sentences",
+      "category": "transcribe",
+      "status": "completed",
+      "projectId": "7b4dbecf-c21c-467e-837f-82418b78b8c4"
+    },
+    {
+      "id": "1350364a-b342-4d6b-9d34-5d6484c60a82",
+      "timestamp": "2026-12-23T20:46:27.853Z",
+      "action": "Uploaded audio recording",
+      "detail": "silent test (2s)",
+      "category": "upload",
+      "status": "completed",
+      "projectId": "7b4dbecf-c21c-467e-837f-82418b78b8c4"
+    },
+    {
+      "id": "66128871-2a1e-414c-8577-3867b4e31361",
+      "timestamp": "2026-12-23T20:46:02.997Z",
+      "action": "Deleted project",
+      "detail": "test speech",
+      "category": "project",
+      "status": "completed"
+    },
+    {
+      "id": "141361a8-d6e0-4e29-bc68-e9bf1befbacc",
+      "timestamp": "2026-12-23T20:46:01.908Z",
+      "action": "Transcribed & detected speakers",
+      "detail": "test speech · 1 speaker · 1 sentences",
+      "category": "transcribe",
+      "status": "completed",
+      "projectId": "f8982b51-1e9e-46da-ab86-0e67fb60303f"
+    },
+    {
+      "id": "63916b9c-c0b5-438d-ba79-4e08f8cf9376",
+      "timestamp": "2026-12-23T20:45:46.185Z",
+      "action": "Uploaded audio recording",
+      "detail": "test speech (4s)",
+      "category": "upload",
+      "status": "completed",
+      "projectId": "f8982b51-1e9e-46da-ab86-0e67fb60303f"
+    },
+    {
+      "id": "13936f8c-fda3-4586-8945-a55ae3ce008b",
+      "timestamp": "2026-12-23T20:45:44.285Z",
+      "action": "Generated speech",
+      "detail": "Hello world. This is a quick VoiceCraft tr… · Kore · en-US",
+      "category": "tts",
+      "status": "completed"
+    },
+    {
       "id": "280ec232-1286-4778-aec8-ff7e7acb0bd6",
       "timestamp": "2026-12-23T08:05:16.720Z",
       "action": "Deleted project",

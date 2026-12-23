@@ -4,17 +4,17 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx server.ts",
-    "build": "vite build",
-    "start": "node server.ts",
-    "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "dev": "node scripts/dev.mjs",
+    "build": "next build",
+    "start": "next start -p 3000 -H 0.0.0.0",
+    "clean": "rm -rf .next dist",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
     "@supabase/server": "^1.10.0",
     "@supabase/supabase-js": "^2.121.0",
+    "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/vite": "^4.3.3",
     "@types/multer": "^2.3.0",
     "@vercel/speed-insights": "^2.1.1",
@@ -24,6 +24,7 @@
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
     "multer": "^2.5.0",
+    "next": "^16.5.3",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "vite": "^8.3.0"

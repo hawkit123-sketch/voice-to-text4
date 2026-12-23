@@ -202,21 +202,32 @@ export async function transcribeAndDiarizeAudio(
     },
   });
 
-  const rawJson = diarizationRes.output_text?.trim();
-  if (!rawJson) {
-    throw new Error('Speaker diarization returned an empty response.');
-  }
+  const rawJson = (diarizationRes.output_text || '')
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
 
   let parsed: {
     detectedLanguage?: string;
     overlapNote?: string | null;
     speakers?: DiarizedSpeakerRaw[];
     segments?: DiarizedSegmentRaw[];
-  };
-  try {
-    parsed = JSON.parse(rawJson);
-  } catch {
-    throw new Error('Could not parse structured speaker timestamps from the transcription service.');
+  } = {};
+
+  if (rawJson) {
+    try {
+      parsed = JSON.parse(rawJson);
+    } catch {
+      if (!verbatimText) {
+        throw new Error(
+          'Could not parse structured speaker timestamps from the transcription service.'
+        );
+      }
+      parsed = {};
+    }
+  } else if (!verbatimText) {
+    throw new Error('Speaker diarization returned an empty response.');
   }
 
   const cleanSegments: DiarizedSegmentRaw[] = (parsed.segments ?? [])

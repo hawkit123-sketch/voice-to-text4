@@ -172,7 +172,7 @@ export const RECORDING_CATEGORY_LABELS: Record<string, string> = {
 };
 
 export const STUDIO_IMAGES = {
-  heroStudio: '/src/assets/images/voicecraft_hero_studio_1798012792847.jpg',
-  waveformConsole: '/src/assets/images/voicecraft_waveform_console_1798012792233.jpg',
-  podcastBooth: '/src/assets/images/voicecraft_podcast_booth_1798012793778.jpg',
+  heroStudio: '/images/voicecraft_hero_studio_1798012792847.jpg',
+  waveformConsole: '/images/voicecraft_waveform_console_1798012792233.jpg',
+  podcastBooth: '/images/voicecraft_podcast_booth_1798012793778.jpg',
 };
