@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 import { Loader2 } from 'lucide-react';
 import { AppShell } from './components/AppShell.tsx';
 import { ToastBar, type ToastMessage } from './components/ToastBar.tsx';
@@ -242,6 +243,7 @@ export default function App() {
         )}
       </AppShell>
       <ToastBar toast={toast} onDismiss={() => setToast(null)} />
+      <SpeedInsights />
     </>
   );
 }
