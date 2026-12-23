@@ -2,6 +2,7 @@ import type {
   AppSettings,
   AudioRecording,
   ProjectRecord,
+  SupabaseSyncInfo,
   WorkspaceData,
 } from '../types.ts';
 
@@ -207,3 +208,16 @@ export async function exportTranscriptFile(
   document.body.removeChild(a);
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+export async function fetchSupabaseStatus(): Promise<SupabaseSyncInfo> {
+  const res = await fetch('/api/supabase/status');
+  return parseJsonOrThrow<SupabaseSyncInfo>(res);
+}
+
+export async function syncSupabaseNow(): Promise<
+  SupabaseSyncInfo & { workspace?: WorkspaceData }
+> {
+  const res = await fetch('/api/supabase/sync', { method: 'POST' });
+  return parseJsonOrThrow<SupabaseSyncInfo & { workspace?: WorkspaceData }>(res);
+}
+

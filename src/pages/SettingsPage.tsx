@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
-import { CheckCircle2, Save, XCircle } from 'lucide-react';
-import { updateSettings } from '../lib/api.ts';
+import React, { useEffect, useState } from 'react';
+import { Check, CheckCircle2, Copy, Database, RefreshCw, Save, XCircle } from 'lucide-react';
+import { fetchSupabaseStatus, syncSupabaseNow, updateSettings } from '../lib/api.ts';
 import { LANGUAGE_OPTIONS, STYLE_OPTIONS, VOICE_OPTIONS } from '../lib/catalog.ts';
-import type { AppSettings, AudioFormat, WorkspaceData } from '../types.ts';
+import type { AppSettings, AudioFormat, SupabaseSyncInfo, WorkspaceData } from '../types.ts';
 
 interface SettingsPageProps {
   settings: AppSettings;
@@ -28,6 +28,47 @@ export function SettingsPage({
     settings.preserveOriginalWords
   );
   const [saving, setSaving] = useState(false);
+  const [supabaseStatus, setSupabaseStatus] = useState<SupabaseSyncInfo | null>(null);
+  const [syncing, setSyncing] = useState(false);
+  const [copiedSql, setCopiedSql] = useState(false);
+
+  useEffect(() => {
+    void fetchSupabaseStatus()
+      .then(setSupabaseStatus)
+      .catch(() => {});
+  }, []);
+
+  const handleCheckAndSync = async () => {
+    setSyncing(true);
+    try {
+      const res = await syncSupabaseNow();
+      setSupabaseStatus(res);
+      if (res.workspace) {
+        onWorkspaceUpdate(res.workspace);
+      }
+      if (res.schemaReady) {
+        onNotify('success', 'Supabase database synced successfully.');
+      } else {
+        onNotify('error', res.lastError || 'Run supabase/schema.sql in Supabase SQL Editor first.');
+      }
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not reach Supabase.');
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleCopySql = async () => {
+    if (!supabaseStatus?.schemaSql) return;
+    try {
+      await navigator.clipboard.writeText(supabaseStatus.schemaSql);
+      setCopiedSql(true);
+      onNotify('success', 'Copied SQL schema to clipboard.');
+      setTimeout(() => setCopiedSql(false), 2500);
+    } catch {
+      onNotify('error', 'Could not copy automatically. Select and copy the SQL text manually.');
+    }
+  };
 
   const handleSave = async () => {
     setSaving(true);
@@ -232,6 +273,97 @@ export function SettingsPage({
         <p className="text-xs leading-relaxed text-slate-500">
           VoiceCraft is free to access with no subscription or payment gate. Uploaded files and processed tracks are stored safely in your server workspace and remain private to this instance.
         </p>
+      </section>
+
+      {/* Supabase Database & Storage Sync */}
+      <section className="space-y-4 rounded-xl border border-slate-400/15 bg-[#0b1020] p-5 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Database className="h-5 w-5 text-violet-300" />
+            <h2 className="font-display text-lg font-semibold text-white">
+              Supabase database & storage
+            </h2>
+          </div>
+          <button
+            type="button"
+            disabled={syncing}
+            onClick={handleCheckAndSync}
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-400/20 bg-slate-800/70 px-3.5 py-2 text-xs font-medium text-slate-100 hover:border-violet-400/40 disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
+            {syncing ? 'Checking…' : 'Check & Sync'}
+          </button>
+        </div>
+
+        <div className="divide-y divide-slate-400/10 text-sm">
+          <div className="flex items-center justify-between py-2.5">
+            <span className="text-slate-300">Active data store</span>
+            <span
+              className={`text-xs font-medium ${
+                supabaseStatus?.activeBackend === 'supabase' ? 'text-emerald-400' : 'text-amber-300'
+              }`}
+            >
+              {supabaseStatus?.activeBackend === 'supabase'
+                ? 'Supabase PostgreSQL'
+                : 'Local file fallback (awaiting schema)'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between py-2.5">
+            <span className="text-slate-300">Database tables</span>
+            <span
+              className={`text-xs font-medium ${
+                supabaseStatus?.schemaReady ? 'text-emerald-400' : 'text-amber-300'
+              }`}
+            >
+              {supabaseStatus?.schemaReady ? 'Ready' : 'Not created yet'}
+            </span>
+          </div>
+          <div className="flex items-center justify-between py-2.5">
+            <span className="text-slate-300">Media Storage bucket (voicecraft-media)</span>
+            <span
+              className={`text-xs font-medium ${
+                supabaseStatus?.storageReady ? 'text-emerald-400' : 'text-slate-400'
+              }`}
+            >
+              {supabaseStatus?.storageReady ? 'Connected' : 'Optional (local disk active)'}
+            </span>
+          </div>
+          {supabaseStatus?.lastSyncedAt && (
+            <div className="flex items-center justify-between py-2.5">
+              <span className="text-slate-300">Last synced</span>
+              <span className="font-mono text-xs tabular-nums text-slate-400">
+                {new Date(supabaseStatus.lastSyncedAt).toLocaleString()}
+              </span>
+            </div>
+          )}
+        </div>
+
+        {supabaseStatus?.lastError && (
+          <p className="rounded-lg border border-amber-500/25 bg-amber-500/10 px-3.5 py-2.5 text-xs leading-relaxed text-amber-200">
+            {supabaseStatus.lastError}
+          </p>
+        )}
+
+        {supabaseStatus && !supabaseStatus.schemaReady && supabaseStatus.schemaSql && (
+          <div className="space-y-2.5 border-t border-slate-400/12 pt-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-slate-300">
+                Run this SQL once in your Supabase Dashboard SQL Editor, then click Check & Sync:
+              </p>
+              <button
+                type="button"
+                onClick={handleCopySql}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-400/20 bg-slate-800/80 px-2.5 py-1 text-xs font-medium text-slate-100 hover:border-violet-400/40"
+              >
+                {copiedSql ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
+                {copiedSql ? 'Copied' : 'Copy SQL'}
+              </button>
+            </div>
+            <pre className="max-h-56 overflow-auto rounded-lg border border-slate-400/15 bg-[#060911] p-3 font-mono text-[11px] leading-relaxed text-slate-300">
+              {supabaseStatus.schemaSql}
+            </pre>
+          </div>
+        )}
       </section>
     </div>
   );

@@ -5,6 +5,7 @@ import path from 'path';
 import { promisify } from 'util';
 import type { MediaFileRef, TranscriptSegment } from '../src/types.ts';
 import { PROCESSED_DIR, ensureDataDirs } from './store.ts';
+import { uploadMediaToSupabaseStorage } from './supabase-store.ts';
 
 const execFileAsync = promisify(execFile);
 
@@ -86,6 +87,9 @@ export function makeMediaRef(
     sizeBytes = fs.statSync(fullPath).size;
   } catch {
     sizeBytes = 0;
+  }
+  if (sizeBytes > 0) {
+    void uploadMediaToSupabaseStorage(category, filename, fullPath, mimeType);
   }
   return {
     filename,

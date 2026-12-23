@@ -164,6 +164,17 @@ export interface WorkspaceStats {
   totalSpeakersDetected: number;
 }
 
+export interface SupabaseSyncInfo {
+  configured: boolean;
+  reachable: boolean;
+  schemaReady: boolean;
+  storageReady: boolean;
+  activeBackend: 'supabase' | 'local-fallback';
+  lastSyncedAt: string | null;
+  lastError: string | null;
+  schemaSql?: string;
+}
+
 export interface WorkspaceData {
   projects: ProjectRecord[];
   recordings: AudioRecording[];
@@ -174,5 +185,6 @@ export interface WorkspaceData {
   capabilities: {
     ffmpeg: boolean;
     geminiConfigured: boolean;
+    supabaseConfigured?: boolean;
   };
 }

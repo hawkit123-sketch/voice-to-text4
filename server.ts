@@ -37,6 +37,15 @@ import {
   resolveSafeDataPath,
   saveStore,
 } from './server/store.ts';
+import { getSupabaseStatus } from './server/supabase.ts';
+import {
+  downloadMediaFromSupabaseStorage,
+  getSupabaseSyncStatus,
+  hydrateFromSupabase,
+  probeSupabaseResources,
+  pushFullStoreToSupabase,
+  readSupabaseSchemaSql,
+} from './server/supabase-store.ts';
 import type {
   AudioRecording,
   ProjectRecord,
@@ -142,7 +151,38 @@ function formatErrorMessage(err: unknown): string {
 // Health check
 app.get('/api/health', async (_req, res) => {
   const capabilities = await getCapabilities();
-  res.json({ ok: true, capabilities });
+  const supabase = getSupabaseStatus();
+  res.json({ ok: true, capabilities: { ...capabilities, supabaseConfigured: supabase.configured } });
+});
+
+// Live Supabase database & storage status
+app.get('/api/supabase/status', async (_req, res) => {
+  const status = await probeSupabaseResources();
+  res.json({
+    ...status,
+    schemaSql: status.schemaReady ? undefined : readSupabaseSchemaSql(),
+  });
+});
+
+// Manual sync trigger (after creating tables or bucket in Supabase)
+app.post('/api/supabase/sync', async (_req, res) => {
+  const local = loadStore();
+  const status = await probeSupabaseResources();
+  if (!status.schemaReady) {
+    res.json({
+      ...status,
+      schemaSql: readSupabaseSchemaSql(),
+    });
+    return;
+  }
+  const { mergedStore } = await hydrateFromSupabase(local);
+  saveStore(mergedStore, true);
+  const finalStatus = await pushFullStoreToSupabase(mergedStore);
+  const capabilities = await getCapabilities();
+  res.json({
+    ...finalStatus,
+    workspace: buildWorkspaceResponse(mergedStore, capabilities),
+  });
 });
 
 // Workspace state
@@ -183,16 +223,23 @@ app.post('/api/settings', async (req, res) => {
 });
 
 // Safe range-request media streaming & downloads
-app.get('/api/media/:category/:filename', (req, res) => {
+app.get('/api/media/:category/:filename', async (req, res) => {
   const category = req.params.category === 'uploads' ? 'uploads' : req.params.category === 'processed' ? 'processed' : null;
   if (!category) {
     res.status(400).json({ error: 'Invalid media category.' });
     return;
   }
   const filePath = resolveSafeDataPath(category, req.params.filename);
-  if (!filePath || !fs.existsSync(filePath)) {
+  if (!filePath) {
     res.status(404).json({ error: 'Media file not found.' });
     return;
+  }
+  if (!fs.existsSync(filePath)) {
+    const restored = await downloadMediaFromSupabaseStorage(category, req.params.filename, filePath);
+    if (!restored || !fs.existsSync(filePath)) {
+      res.status(404).json({ error: 'Media file not found.' });
+      return;
+    }
   }
 
   const stat = fs.statSync(filePath);
@@ -1230,6 +1277,16 @@ async function startServer() {
   const port = Number(process.env.PORT || 3000);
   const isProd = process.env.NODE_ENV === 'production';
 
+  // Hydrate persisted workspace from Supabase when configured & schema exists
+  const localStore = loadStore();
+  const { mergedStore, hydrated, status } = await hydrateFromSupabase(localStore);
+  if (hydrated) {
+    saveStore(mergedStore, true);
+    console.log('VoiceCraft workspace hydrated from Supabase');
+  } else if (status.configured && !status.schemaReady) {
+    console.log('Supabase connected; awaiting schema setup (supabase/schema.sql)');
+  }
+
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -1246,7 +1303,7 @@ async function startServer() {
   }
 
   app.listen(port, '0.0.0.0', () => {
-    console.log(`VoiceCraft server listening on port ${port}`);
+    console.log(`VoiceCraft server listening on port ${port} (storage: ${getSupabaseSyncStatus().activeBackend})`);
   });
 }
 

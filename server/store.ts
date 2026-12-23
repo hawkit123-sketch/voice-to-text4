@@ -10,6 +10,10 @@ import type {
   WorkspaceData,
   WorkspaceStats,
 } from '../src/types.ts';
+import {
+  deleteMediaFromSupabaseStorage,
+  scheduleSupabaseSync,
+} from './supabase-store.ts';
 
 export const DATA_ROOT = path.resolve(process.cwd(), 'data');
 export const UPLOADS_DIR = path.join(DATA_ROOT, 'uploads');
@@ -99,12 +103,15 @@ export function loadStore(): PersistedStore {
   return cachedStore;
 }
 
-export function saveStore(store: PersistedStore): void {
+export function saveStore(store: PersistedStore, skipRemoteSync = false): void {
   ensureDataDirs();
   cachedStore = store;
   const tmpPath = `${STORE_PATH}.${crypto.randomBytes(4).toString('hex')}.tmp`;
   fs.writeFileSync(tmpPath, JSON.stringify(store, null, 2), 'utf8');
   fs.renameSync(tmpPath, STORE_PATH);
+  if (!skipRemoteSync) {
+    scheduleSupabaseSync(store);
+  }
 }
 
 export function addHistoryEntry(
@@ -171,4 +178,5 @@ export function removeFileIfExists(category: MediaCategory, filename?: string): 
       // Ignore cleanup failures
     }
   }
+  void deleteMediaFromSupabaseStorage(category, filename);
 }
