@@ -1,0 +1,51 @@
+{
+  "projects": [],
+  "recordings": [],
+  "history": [
+    {
+      "id": "280ec232-1286-4778-aec8-ff7e7acb0bd6",
+      "timestamp": "2026-12-23T08:05:16.720Z",
+      "action": "Deleted project",
+      "detail": "smoke test",
+      "category": "project",
+      "status": "completed"
+    },
+    {
+      "id": "00375594-d304-4860-b10c-7fb47c75297d",
+      "timestamp": "2026-12-23T08:05:16.704Z",
+      "action": "Transformed voice",
+      "detail": "smoke test · Smoke Test Shift (DSP)",
+      "category": "voice-change",
+      "status": "completed",
+      "projectId": "61a210dc-21e2-4895-9bc1-8da7616304fb"
+    },
+    {
+      "id": "e3fa6ee2-6462-404a-83e9-2dd2947b165a",
+      "timestamp": "2026-12-23T08:05:16.157Z",
+      "action": "Separated audio tracks",
+      "detail": "smoke test · 4 tracks generated",
+      "category": "separate",
+      "status": "completed",
+      "projectId": "61a210dc-21e2-4895-9bc1-8da7616304fb"
+    },
+    {
+      "id": "650dd523-a1c9-459c-b27c-cd827b2a54d1",
+      "timestamp": "2026-12-23T08:05:14.485Z",
+      "action": "Uploaded audio recording",
+      "detail": "smoke test (2s)",
+      "category": "upload",
+      "status": "completed",
+      "projectId": "61a210dc-21e2-4895-9bc1-8da7616304fb"
+    }
+  ],
+  "downloads": [],
+  "settings": {
+    "defaultFormat": "mp3",
+    "defaultSampleRate": 44100,
+    "defaultVoice": "Kore",
+    "defaultLanguage": "en-US",
+    "defaultStyle": "natural",
+    "preserveOriginalWords": true,
+    "permissionNoticeAcknowledged": false
+  }
+}
