@@ -1,0 +1,20 @@
+{
+  "templates": [
+    {
+      "id": "4c47f158-495a-4be0-8420-2786bdcab7ae",
+      "title": "Screenshot 2026 12 28 09 03 46 41 08626e35eb99698b0717ca70323a2481",
+      "platform": "Instagram",
+      "filename": "tpl-4c47f158-f4e5.jpg",
+      "originalFilename": "Screenshot_2026-12-28-09-03-46-41_08626e35eb99698b0717ca70323a2481.jpg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 913802,
+      "width": 1080,
+      "height": 2400,
+      "url": "/api/social/media/templates/tpl-4c47f158-f4e5.jpg",
+      "createdAt": "2026-12-28T09:48:32.140Z",
+      "updatedAt": "2026-12-28T09:48:32.140Z"
+    }
+  ],
+  "generations": [],
+  "downloads": []
+}

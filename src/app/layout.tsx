@@ -3,13 +3,13 @@ import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'VoiceCraft — Professional Voice & Audio Processing Studio',
+  title: 'Social Screenshot Generator — Automated Mockup Studio',
   description:
-    'Professional voice generation, transcription, multi-speaker detection, voice separation, and audio transformation studio.',
+    'Automatically detect social media platforms from URLs, extract usernames, match uploaded screenshot templates, and export high-quality customized mockups.',
   openGraph: {
-    title: 'VoiceCraft — Professional Voice & Audio Processing Studio',
+    title: 'Social Screenshot Generator — Automated Mockup Studio',
     description:
-      'Professional voice generation, transcription, multi-speaker detection, voice separation, and audio transformation studio.',
+      'Automatically detect social media platforms from URLs, extract usernames, match uploaded screenshot templates, and export high-quality customized mockups.',
     type: 'website',
   },
   twitter: {
@@ -23,16 +23,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
+    <html lang="en">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
           rel="stylesheet"
         />
       </head>
-      <body className="bg-[#060911] text-slate-100 antialiased selection:bg-violet-500/30 selection:text-white">
+      <body className="min-h-screen bg-[#F6F7F9] text-slate-900 antialiased selection:bg-blue-100 selection:text-slate-900">
         {children}
         <SpeedInsights />
       </body>

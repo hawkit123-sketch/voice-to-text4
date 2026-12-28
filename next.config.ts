@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   serverExternalPackages: [
     '@google/genai',
     'docx',
+    'sharp',
     '@supabase/supabase-js',
     '@supabase/server',
   ],
