@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { ImagePlus, Trash2, Upload, Loader2 } from 'lucide-react';
+import { ImagePlus, Trash2, Upload, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import {
   SOCIAL_PLATFORMS,
   type SocialPlatform,
@@ -56,8 +56,10 @@ export default function TemplateUploader({
   const [items, setItems] = useState<PendingTemplateItem[]>([]);
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const addFiles = (fileList: FileList | File[]) => {
+    setNotice(null);
     const incoming = Array.from(fileList);
     const valid: PendingTemplateItem[] = [];
     const rejected: string[] = [];
@@ -100,13 +102,17 @@ export default function TemplateUploader({
     });
   };
 
-  const updateItem = (id: string, patch: Partial<Pick<PendingTemplateItem, 'title' | 'platform'>>) => {
+  const updateItem = (
+    id: string,
+    patch: Partial<Pick<PendingTemplateItem, 'title' | 'platform'>>
+  ) => {
     setItems((prev) => prev.map((i) => (i.id === id ? { ...i, ...patch } : i)));
   };
 
   const handleUpload = async () => {
     if (items.length === 0 || uploading) return;
     setUploading(true);
+    setNotice(null);
     try {
       const fd = new FormData();
       for (const item of items) {
@@ -121,20 +127,34 @@ export default function TemplateUploader({
       });
       const data = await res.json();
       if (!res.ok) {
-        onError(data.error || 'Upload failed. Please try again.');
+        const msg = data.error || 'Upload failed. Please try again.';
+        setNotice({ tone: 'error', text: msg });
+        onError(msg);
         return;
       }
 
+      const savedCount = (data.created?.length as number) || 0;
       for (const item of items) {
         URL.revokeObjectURL(item.previewUrl);
       }
       setItems([]);
-      onUploaded(data.workspace as SocialWorkspacePayload, (data.created?.length as number) || 0);
+      const where = data.savedToSupabaseDb
+        ? 'to Supabase database & storage'
+        : data.savedToSupabaseStorage
+          ? 'to Supabase Storage & server disk'
+          : 'permanently on the server';
+      setNotice({
+        tone: 'success',
+        text: `Saved ${savedCount} ${savedCount === 1 ? 'template' : 'templates'} ${where}.`,
+      });
+      onUploaded(data.workspace as SocialWorkspacePayload, savedCount);
       if (Array.isArray(data.errors) && data.errors.length > 0) {
         onError(`Some files were skipped: ${data.errors.join(' ')}`);
       }
     } catch {
-      onError('Network error while uploading screenshot templates.');
+      const msg = 'Network error while uploading screenshot templates.';
+      setNotice({ tone: 'error', text: msg });
+      onError(msg);
     } finally {
       setUploading(false);
     }
@@ -142,6 +162,23 @@ export default function TemplateUploader({
 
   return (
     <div className="space-y-4">
+      {notice && (
+        <div
+          className={`flex items-start gap-2.5 rounded-xl border px-3.5 py-2.5 text-xs ${
+            notice.tone === 'success'
+              ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+              : 'border-red-200 bg-red-50 text-red-900'
+          }`}
+        >
+          {notice.tone === 'success' ? (
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+          ) : (
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-600" />
+          )}
+          <p>{notice.text}</p>
+        </div>
+      )}
+
       <div
         role="button"
         tabIndex={0}

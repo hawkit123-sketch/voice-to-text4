@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { isGeminiConfigured } from '@/server/gemini.ts';
 import {
   ensureSocialReady,
@@ -10,10 +10,12 @@ import type { SocialWorkspacePayload } from '@/src/types/social.ts';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
-  await ensureSocialReady();
+export async function GET(req: NextRequest) {
+  const forceProbe = req.nextUrl.searchParams.get('refresh') === '1';
+  // Always load fresh templates from Supabase when configured so every browser/device sees the latest shared library.
+  await ensureSocialReady(true);
   const store = loadSocialStore();
-  const dbStatus = await getSocialDbStatus(false);
+  const dbStatus = await getSocialDbStatus(forceProbe);
 
   const payload: SocialWorkspacePayload = {
     templates: store.templates,

@@ -795,7 +795,7 @@ export default function GeneratorView({
                     onWorkspaceUpdate(ws);
                     const newest = ws.templates.find((t) => t.platform === parsed.platform);
                     if (newest) setSelectedTemplateId(newest.id);
-                    onNotify(`Uploaded ${count} ${parsed.platform} template.`);
+                    onNotify(`Saved ${count} ${parsed.platform} template.`);
                   }}
                   onError={(msg) => onNotify(msg, 'error')}
                 />

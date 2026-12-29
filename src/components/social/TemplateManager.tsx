@@ -1,11 +1,21 @@
 'use client';
 
 import { memo, useRef, useState } from 'react';
-import { Pencil, Trash2, Check, X, RefreshCw, ArrowUpRight, Image as ImageIcon, MousePointerClick } from 'lucide-react';
+import {
+  Pencil,
+  Trash2,
+  Check,
+  X,
+  RefreshCw,
+  ArrowUpRight,
+  Image as ImageIcon,
+  MousePointerClick,
+} from 'lucide-react';
 import {
   SOCIAL_PLATFORMS,
   type DetectedProfileRegions,
   type ScreenshotTemplate,
+  type SocialDbStatus,
   type SocialPlatform,
   type SocialWorkspacePayload,
 } from '@/src/types/social.ts';
@@ -32,6 +42,7 @@ function formatDate(iso: string): string {
 
 interface TemplateManagerProps {
   templates: ScreenshotTemplate[];
+  dbStatus?: SocialDbStatus | null;
   onWorkspaceUpdate: (ws: SocialWorkspacePayload) => void;
   onUseTemplate: (tpl: ScreenshotTemplate) => void;
   onNotify: (msg: string, tone?: 'success' | 'error') => void;
@@ -39,6 +50,7 @@ interface TemplateManagerProps {
 
 function TemplateManager({
   templates,
+  dbStatus,
   onWorkspaceUpdate,
   onUseTemplate,
   onNotify,
@@ -165,7 +177,11 @@ function TemplateManager({
         <div className="mb-4">
           <h2 className="text-lg font-semibold text-slate-900">Upload Screenshot Templates</h2>
           <p className="mt-1 text-sm text-slate-600">
-            Save screenshots once per platform. Upload multiple templates for the same platform to choose between them when generating.
+            Save screenshots once per platform. Uploaded templates are stored permanently so they
+            stay available whenever you return or refresh.
+            {dbStatus?.storageReady
+              ? ' Connected to Supabase Storage.'
+              : ''}
           </p>
         </div>
         <TemplateUploader

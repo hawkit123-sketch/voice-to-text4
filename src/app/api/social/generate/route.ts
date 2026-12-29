@@ -90,10 +90,14 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Template file path is invalid.' }, { status: 400 });
   }
   if (!fs.existsSync(templatePath)) {
-    const restored = await restoreSocialMediaFromStorage('templates', template.filename);
+    const restored = await restoreSocialMediaFromStorage(
+      'templates',
+      template.filename,
+      template.storagePath
+    );
     if (!restored || !fs.existsSync(templatePath)) {
       return NextResponse.json(
-        { error: 'The template image file is missing on disk. Please replace or re-upload it.' },
+        { error: 'The template image file is missing from storage. Please replace or re-upload it.' },
         { status: 404 }
       );
     }

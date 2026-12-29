@@ -60,7 +60,7 @@ export async function POST(req: NextRequest) {
 
     const safeExt = ALLOWED_EXTENSIONS.has(ext) ? ext : '.bin';
     savedFilename = `upload-${crypto.randomUUID()}${safeExt}`;
-    const fullPath = path.join(UPLOADS_DIR, savedFilename);
+    const fullPath = path.join(/*turbopackIgnore: true*/ UPLOADS_DIR, savedFilename);
     const buffer = Buffer.from(await entry.arrayBuffer());
     fs.writeFileSync(fullPath, buffer);
 

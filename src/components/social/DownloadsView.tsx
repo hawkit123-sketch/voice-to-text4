@@ -2,7 +2,11 @@
 
 import { memo, useState } from 'react';
 import { Download, Copy, RefreshCw, Database } from 'lucide-react';
-import type { DownloadHistoryEntry, SocialDbStatus } from '@/src/types/social.ts';
+import type {
+  DownloadHistoryEntry,
+  SocialDbStatus,
+  SocialWorkspacePayload,
+} from '@/src/types/social.ts';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
@@ -26,7 +30,11 @@ function formatDateTime(iso: string): string {
 interface DownloadsViewProps {
   downloads: DownloadHistoryEntry[];
   dbStatus: SocialDbStatus | null;
-  onSyncComplete: (status: SocialDbStatus, synced: boolean) => void;
+  onSyncComplete: (
+    status: SocialDbStatus,
+    synced: boolean,
+    workspace?: SocialWorkspacePayload
+  ) => void;
   onDownloadTriggered: (url: string) => void;
   onNotify: (msg: string, tone?: 'success' | 'error') => void;
 }
@@ -46,15 +54,28 @@ function DownloadsView({
       const res = await fetch('/api/social/supabase/sync', { method: 'POST' });
       const data = await res.json();
       if (!res.ok) {
-        onNotify('Could not check database sync status.', 'error');
+        onNotify(data.error || 'Could not check database sync status.', 'error');
         return;
       }
-      onSyncComplete(data.dbStatus as SocialDbStatus, Boolean(data.synced));
-      onNotify(
-        data.synced
-          ? 'Synced templates, generations, and downloads to Supabase.'
-          : 'Checked storage status. Using persistent local disk storage until schema SQL is run.'
+      onSyncComplete(
+        data.dbStatus as SocialDbStatus,
+        Boolean(data.synced),
+        data.workspace as SocialWorkspacePayload | undefined
       );
+      if (data.synced) {
+        const migrated = Number(data.migratedCount) || 0;
+        onNotify(
+          migrated > 0
+            ? `Synced ${migrated} ${migrated === 1 ? 'template' : 'templates'} to Supabase.`
+            : 'All templates and history are synced.'
+        );
+      } else {
+        onNotify(
+          (Array.isArray(data.errors) && data.errors[0]) ||
+            'Checked storage status. Using persistent local disk storage.',
+          'error'
+        );
+      }
     } catch {
       onNotify('Network error while checking database sync.', 'error');
     } finally {
@@ -138,7 +159,6 @@ function DownloadsView({
               </table>
             </div>
 
-            {/* Mobile stacked rows */}
             <div className="divide-y divide-slate-100 sm:hidden">
               {downloads.map((entry) => (
                 <div key={entry.id} className="flex items-center justify-between gap-3 p-4">
@@ -177,11 +197,12 @@ function DownloadsView({
               <p className="text-xs text-slate-600">
                 Active backend:{' '}
                 <strong className="text-slate-900">
-                  {dbStatus.activeBackend === 'supabase'
-                    ? 'Supabase cloud sync + local disk'
-                    : 'Persistent local disk storage'}
+                  {dbStatus.schemaReady && dbStatus.storageReady
+                    ? `Supabase (${dbStatus.tableName} + ${dbStatus.bucketName})`
+                    : dbStatus.storageReady
+                      ? `Supabase Storage (${dbStatus.bucketName}) + persistent server disk`
+                      : 'Persistent server disk storage'}
                 </strong>
-                {dbStatus.storageReady ? ' · Cloud image bucket ready' : ''}
               </p>
               {dbStatus.lastError && (
                 <p className="max-w-2xl text-xs text-slate-500">{dbStatus.lastError}</p>
@@ -196,7 +217,7 @@ function DownloadsView({
                 className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 text-xs font-semibold text-slate-900 hover:bg-slate-50 disabled:opacity-60 whitespace-nowrap"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                {syncing ? 'Checking...' : 'Check & Sync'}
+                {syncing ? 'Syncing...' : 'Check & Sync'}
               </button>
               {dbStatus.schemaSql && !dbStatus.schemaReady && (
                 <button

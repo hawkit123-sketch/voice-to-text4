@@ -1,39 +1,21 @@
 {
   "templates": [
     {
-      "id": "760dcdea-f767-483d-a3b5-92d91365d3ec",
-      "title": "Test IG Coords",
+      "id": "6fa699a3-7488-4f96-aa16-53ed0a230a89",
+      "title": "Verify Permanent Renamed",
       "platform": "Instagram",
-      "filename": "tpl-760dcdea-23ba.png",
-      "originalFilename": "ig.png",
+      "filename": "tpl-6fa699a3-6dd8.png",
+      "originalFilename": "verify-upload.png",
       "mimeType": "image/png",
-      "sizeBytes": 12494,
-      "width": 1080,
-      "height": 1920,
-      "url": "/api/social/media/templates/tpl-760dcdea-23ba.png",
-      "createdAt": "2026-12-28T13:42:06.810Z",
-      "updatedAt": "2026-12-28T13:42:08.295Z",
-      "cachedRegions": {
-        "handleRegion": {
-          "ymin": 120,
-          "xmin": 150,
-          "ymax": 145,
-          "xmax": 480,
-          "originalText": "",
-          "hasAtPrefix": false,
-          "align": "left",
-          "fontWeight": "bold",
-          "enabled": true,
-          "fontSizeScale": 1,
-          "offsetX": 0,
-          "offsetY": 0
-        },
-        "displayNameRegion": null,
-        "profileCount": 1,
-        "theme": "light",
-        "summary": "Manual Instagram text position saved.",
-        "editingMode": "default"
-      }
+      "sizeBytes": 1721,
+      "width": 240,
+      "height": 240,
+      "url": "/api/social/media/templates/tpl-6fa699a3-6dd8.png",
+      "storagePath": "templates/tpl-6fa699a3-6dd8.png",
+      "uploadedBy": null,
+      "storageBackend": "supabase",
+      "createdAt": "2026-12-29T08:46:07.587Z",
+      "updatedAt": "2026-12-29T08:46:10.824Z"
     },
     {
       "id": "4c47f158-495a-4be0-8420-2786bdcab7ae",

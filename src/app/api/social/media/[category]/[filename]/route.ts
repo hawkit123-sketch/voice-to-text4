@@ -38,7 +38,13 @@ export async function GET(
   }
 
   if (!fs.existsSync(filePath)) {
-    const restored = await restoreSocialMediaFromStorage(category, filename);
+    let storagePathOverride: string | undefined;
+    if (category === 'templates') {
+      const store = loadSocialStore();
+      const matched = store.templates.find((t) => t.filename === filename);
+      storagePathOverride = matched?.storagePath;
+    }
+    const restored = await restoreSocialMediaFromStorage(category, filename, storagePathOverride);
     if (!restored || !fs.existsSync(filePath)) {
       return NextResponse.json({ error: 'Image file not found.' }, { status: 404 });
     }

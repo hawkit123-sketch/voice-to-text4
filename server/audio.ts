@@ -569,7 +569,7 @@ export async function generateSeparatedEnvironmentTracks(
   } finally {
     for (const f of [cleanTmp, musicTmp, noiseTmp]) {
       try {
-        if (fs.existsSync(f)) fs.unlinkSync(f);
+        if (fs.existsSync(/*turbopackIgnore: true*/ f)) fs.unlinkSync(f);
       } catch {
         // ignore
       }

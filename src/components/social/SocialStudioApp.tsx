@@ -41,6 +41,9 @@ export default function SocialStudioApp() {
       reachable: false,
       schemaReady: false,
       storageReady: false,
+      bucketName: 'social-screenshot-templates',
+      tableName: 'screenshot_templates',
+      templatesInSupabase: 0,
       activeBackend: 'local-disk',
       lastSyncedAt: null,
       lastError: null,
@@ -85,15 +88,21 @@ export default function SocialStudioApp() {
   }, [loadWorkspace]);
 
   const handleDownloadTriggered = useCallback(() => {
-    // Refresh shortly after attachment download starts so download history stays accurate
     setTimeout(() => {
       void loadWorkspace();
     }, 900);
   }, [loadWorkspace]);
 
-  const handleSyncComplete = useCallback((dbStatus: SocialDbStatus) => {
-    setWorkspace((prev) => ({ ...prev, dbStatus }));
-  }, []);
+  const handleSyncComplete = useCallback(
+    (dbStatus: SocialDbStatus, _synced?: boolean, updatedWorkspace?: SocialWorkspacePayload) => {
+      if (updatedWorkspace) {
+        setWorkspace(updatedWorkspace);
+      } else {
+        setWorkspace((prev) => ({ ...prev, dbStatus }));
+      }
+    },
+    []
+  );
 
   const handleUseTemplate = useCallback((tpl: ScreenshotTemplate) => {
     setPrefillTemplateId(tpl.id);
@@ -192,6 +201,7 @@ export default function SocialStudioApp() {
             {tab === 'templates' && (
               <TemplateManager
                 templates={workspace.templates}
+                dbStatus={workspace.dbStatus}
                 onWorkspaceUpdate={setWorkspace}
                 onUseTemplate={handleUseTemplate}
                 onNotify={notify}
@@ -219,7 +229,7 @@ export default function SocialStudioApp() {
         )}
       </main>
 
-      {/* Mobile thumb-zone bottom navigation (60px height — combined with 56px top bar stays under 15% cap) */}
+      {/* Mobile thumb-zone bottom navigation */}
       <nav
         aria-label="Primary mobile navigation"
         className="fixed inset-x-0 bottom-0 z-30 grid h-[60px] grid-cols-4 border-t border-slate-200 bg-white/95 backdrop-blur-md md:hidden"

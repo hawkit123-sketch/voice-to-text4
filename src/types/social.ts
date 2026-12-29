@@ -71,6 +71,9 @@ export interface ScreenshotTemplate {
   width: number;
   height: number;
   url: string;
+  storagePath?: string;
+  uploadedBy?: string | null;
+  storageBackend?: 'supabase' | 'local-disk';
   cachedRegions?: DetectedProfileRegions;
   createdAt: string;
   updatedAt: string;
@@ -156,10 +159,24 @@ export interface SocialDbStatus {
   reachable: boolean;
   schemaReady: boolean;
   storageReady: boolean;
+  bucketName: string;
+  tableName: string;
+  templatesInSupabase: number;
   activeBackend: 'supabase' | 'local-disk';
   lastSyncedAt: string | null;
   lastError: string | null;
   schemaSql: string;
+}
+
+export interface AuthState {
+  authenticated: boolean;
+  isAdmin: boolean;
+  actor: string | null;
+  authMode: 'none' | 'passcode' | 'supabase';
+  needsAdminSetup: boolean;
+  passcodeAuthEnabled: boolean;
+  supabaseAuthEnabled: boolean;
+  supabaseConfigured: boolean;
 }
 
 export interface SocialWorkspacePayload {

@@ -94,7 +94,7 @@ export async function POST(req: NextRequest) {
       originalRef = proj.extractedMp3 || proj.extractedWav;
     }
 
-    if (!inputPath || !fs.existsSync(inputPath)) {
+    if (!inputPath || !fs.existsSync(/*turbopackIgnore: true*/ inputPath)) {
       return NextResponse.json(
         { error: 'Source audio file could not be located on the server.' },
         { status: 404 }

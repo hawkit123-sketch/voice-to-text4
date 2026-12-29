@@ -1,17 +1,15 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import sharp from 'sharp';
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  SOCIAL_TEMPLATES_DIR,
+  SOCIAL_TEMPLATE_BUCKET,
   detectImageMimeFromBytes,
   ensureSocialDirs,
   ensureSocialReady,
   getSocialDbStatus,
   loadSocialStore,
   saveSocialStore,
-  uploadSocialMediaToStorage,
+  saveTemplatePermanently,
 } from '@/server/social-store.ts';
 import { isGeminiConfigured } from '@/server/gemini.ts';
 import {
@@ -29,15 +27,17 @@ const PLATFORM_SET = new Set<string>(SOCIAL_PLATFORMS);
 function cleanTitle(raw: string, fallbackFilename: string): string {
   const cleaned = (raw || '').trim();
   if (cleaned) return cleaned.slice(0, 120);
-  return fallbackFilename
-    .replace(/\.[^.]+$/, '')
-    .replace(/[_\-]+/g, ' ')
-    .trim()
-    .slice(0, 120) || 'Untitled Template';
+  return (
+    fallbackFilename
+      .replace(/\.[^.]+$/, '')
+      .replace(/[_\-]+/g, ' ')
+      .trim()
+      .slice(0, 120) || 'Untitled Template'
+  );
 }
 
 export async function POST(req: NextRequest) {
-  await ensureSocialReady();
+  await ensureSocialReady(true);
   ensureSocialDirs();
 
   let formData: FormData;
@@ -77,6 +77,8 @@ export async function POST(req: NextRequest) {
   const store = loadSocialStore();
   const created: ScreenshotTemplate[] = [];
   const errors: string[] = [];
+  let savedToSupabaseStorage = false;
+  let savedToSupabaseDb = false;
 
   for (let i = 0; i < files.length; i++) {
     const file = files[i];
@@ -114,52 +116,52 @@ export async function POST(req: NextRequest) {
     const ext = detectedMime === 'image/png' ? '.png' : '.jpg';
     const id = crypto.randomUUID();
     const filename = `tpl-${id.slice(0, 8)}-${crypto.randomBytes(2).toString('hex')}${ext}`;
-    const fullPath = path.join(SOCIAL_TEMPLATES_DIR, filename);
-
-    // Normalize orientation safely when saving template so stored coordinates match display
-    fs.writeFileSync(fullPath, buf);
-    uploadSocialMediaToStorage('templates', filename, fullPath, detectedMime);
-
     const rawPlat = platformsRaw[i] || fallbackPlatform;
     const platform: SocialPlatform = PLATFORM_SET.has(rawPlat)
       ? (rawPlat as SocialPlatform)
       : 'Other';
     const title = cleanTitle(titlesRaw[i] || fallbackTitle, file.name);
-    const now = new Date().toISOString();
 
-    const tpl: ScreenshotTemplate = {
-      id,
-      title,
-      platform,
-      filename,
-      originalFilename: file.name,
-      mimeType: detectedMime,
-      sizeBytes: buf.length,
-      width,
-      height,
-      url: `/api/social/media/templates/${filename}`,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    store.templates.unshift(tpl);
-    created.push(tpl);
+    try {
+      const saved = await saveTemplatePermanently({
+        id,
+        title,
+        platform,
+        filename,
+        originalFilename: file.name,
+        mimeType: detectedMime,
+        buffer: buf,
+        width,
+        height,
+      });
+      if (saved.savedToSupabaseStorage) savedToSupabaseStorage = true;
+      if (saved.savedToSupabaseDb) savedToSupabaseDb = true;
+      store.templates.unshift(saved.template);
+      created.push(saved.template);
+    } catch (err) {
+      errors.push(
+        err instanceof Error ? err.message : `${file.name}: could not be saved permanently.`
+      );
+    }
   }
 
   if (created.length === 0) {
     return NextResponse.json(
       { error: errors[0] || 'No valid screenshots were uploaded.', errors },
-      { status: 400 }
+      { status: 500 }
     );
   }
 
-  saveSocialStore(store);
-
+  saveSocialStore(store, true);
   const dbStatus = await getSocialDbStatus(false);
 
   return NextResponse.json({
     created,
     errors,
+    savedToSupabaseStorage,
+    savedToSupabaseDb,
+    bucket: SOCIAL_TEMPLATE_BUCKET,
+    table: dbStatus.tableName,
     workspace: {
       templates: store.templates,
       generations: store.generations,

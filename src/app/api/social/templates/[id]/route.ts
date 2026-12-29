@@ -1,23 +1,23 @@
 import crypto from 'crypto';
-import fs from 'fs';
-import path from 'path';
 import sharp from 'sharp';
 import { NextRequest, NextResponse } from 'next/server';
 import {
-  SOCIAL_TEMPLATES_DIR,
-  deleteSocialRowInSupabase,
+  deleteTemplatePermanently,
   detectImageMimeFromBytes,
   ensureSocialDirs,
   ensureSocialReady,
   getSocialDbStatus,
   loadSocialStore,
-  removeSocialFile,
   saveSocialStore,
-  uploadSocialMediaToStorage,
+  updateTemplatePermanently,
 } from '@/server/social-store.ts';
 import { isGeminiConfigured } from '@/server/gemini.ts';
 import { sanitizeDetectedProfileRegions } from '@/server/social-editor.ts';
-import { SOCIAL_PLATFORMS, type SocialPlatform } from '@/src/types/social.ts';
+import {
+  SOCIAL_PLATFORMS,
+  type DetectedProfileRegions,
+  type SocialPlatform,
+} from '@/src/types/social.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,15 +29,32 @@ export async function PATCH(
   req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  await ensureSocialReady();
+  await ensureSocialReady(true);
   ensureSocialDirs();
   const { id } = await context.params;
 
   const store = loadSocialStore();
-  const tpl = store.templates.find((t) => t.id === id);
-  if (!tpl) {
+  const idx = store.templates.findIndex((t) => t.id === id);
+  if (idx === -1) {
     return NextResponse.json({ error: 'Template not found.' }, { status: 404 });
   }
+  const tpl = store.templates[idx];
+
+  const patch: {
+    title?: string;
+    platform?: SocialPlatform;
+    cachedRegions?: DetectedProfileRegions | null;
+  } = {};
+  let replacement:
+    | {
+        filename: string;
+        originalFilename: string;
+        mimeType: 'image/png' | 'image/jpeg';
+        buffer: Buffer;
+        width: number;
+        height: number;
+      }
+    | undefined;
 
   const contentType = req.headers.get('content-type') || '';
 
@@ -48,15 +65,21 @@ export async function PATCH(
     const file = formData.get('file');
 
     if (typeof rawTitle === 'string' && rawTitle.trim()) {
-      tpl.title = rawTitle.trim().slice(0, 120);
+      patch.title = rawTitle.trim().slice(0, 120);
     }
     if (typeof rawPlatform === 'string' && PLATFORM_SET.has(rawPlatform)) {
-      tpl.platform = rawPlatform as SocialPlatform;
+      patch.platform = rawPlatform as SocialPlatform;
+      if (patch.platform !== tpl.platform) {
+        patch.cachedRegions = null;
+      }
     }
 
     if (file instanceof File && file.size > 0) {
       if (file.size > MAX_FILE_BYTES) {
-        return NextResponse.json({ error: 'Replacement image exceeds 15 MB limit.' }, { status: 400 });
+        return NextResponse.json(
+          { error: 'Replacement image exceeds 15 MB limit.' },
+          { status: 400 }
+        );
       }
       const buf = Buffer.from(await file.arrayBuffer());
       const mime = detectImageMimeFromBytes(buf);
@@ -73,26 +96,20 @@ export async function PATCH(
         width = meta.width || 0;
         height = meta.height || 0;
       } catch {
-        return NextResponse.json({ error: 'Replacement image could not be decoded.' }, { status: 400 });
+        return NextResponse.json(
+          { error: 'Replacement image could not be decoded.' },
+          { status: 400 }
+        );
       }
-
-      const oldFilename = tpl.filename;
       const ext = mime === 'image/png' ? '.png' : '.jpg';
-      const newFilename = `tpl-${tpl.id.slice(0, 8)}-${crypto.randomBytes(2).toString('hex')}${ext}`;
-      const newPath = path.join(SOCIAL_TEMPLATES_DIR, newFilename);
-
-      fs.writeFileSync(newPath, buf);
-      uploadSocialMediaToStorage('templates', newFilename, newPath, mime);
-      removeSocialFile('templates', oldFilename);
-
-      tpl.filename = newFilename;
-      tpl.originalFilename = file.name;
-      tpl.mimeType = mime;
-      tpl.sizeBytes = buf.length;
-      tpl.width = width;
-      tpl.height = height;
-      tpl.url = `/api/social/media/templates/${newFilename}`;
-      delete tpl.cachedRegions;
+      replacement = {
+        filename: `tpl-${tpl.id.slice(0, 8)}-${crypto.randomBytes(2).toString('hex')}${ext}`,
+        originalFilename: file.name,
+        mimeType: mime,
+        buffer: buf,
+        width,
+        height,
+      };
     }
   } else {
     let body: {
@@ -112,17 +129,17 @@ export async function PATCH(
       return NextResponse.json({ error: 'Invalid request body.' }, { status: 400 });
     }
     if (typeof body.title === 'string' && body.title.trim()) {
-      tpl.title = body.title.trim().slice(0, 120);
+      patch.title = body.title.trim().slice(0, 120);
     }
     if (typeof body.platform === 'string' && PLATFORM_SET.has(body.platform)) {
       const nextPlatform = body.platform as SocialPlatform;
+      patch.platform = nextPlatform;
       if (nextPlatform !== tpl.platform) {
-        tpl.platform = nextPlatform;
-        delete tpl.cachedRegions;
+        patch.cachedRegions = null;
       }
     }
     if (body.clearCachedRegions === true) {
-      delete tpl.cachedRegions;
+      patch.cachedRegions = null;
     } else if (body.cachedRegions !== undefined) {
       const sanitized = sanitizeDetectedProfileRegions(body.cachedRegions);
       if (!sanitized) {
@@ -131,31 +148,44 @@ export async function PATCH(
           { status: 400 }
         );
       }
-      tpl.cachedRegions = sanitized;
+      patch.cachedRegions = sanitized;
     }
   }
 
-  tpl.updatedAt = new Date().toISOString();
-  saveSocialStore(store);
+  try {
+    const updated = await updateTemplatePermanently({
+      id: tpl.id,
+      current: tpl,
+      patch,
+      replacement,
+    });
+    store.templates[idx] = updated;
+    saveSocialStore(store, true);
 
-  const dbStatus = await getSocialDbStatus(false);
-  return NextResponse.json({
-    template: tpl,
-    workspace: {
-      templates: store.templates,
-      generations: store.generations,
-      downloads: store.downloads,
-      dbStatus,
-      geminiConfigured: isGeminiConfigured(),
-    },
-  });
+    const dbStatus = await getSocialDbStatus(false);
+    return NextResponse.json({
+      template: updated,
+      workspace: {
+        templates: store.templates,
+        generations: store.generations,
+        downloads: store.downloads,
+        dbStatus,
+        geminiConfigured: isGeminiConfigured(),
+      },
+    });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Could not update template.' },
+      { status: 500 }
+    );
+  }
 }
 
 export async function DELETE(
   _req: NextRequest,
   context: { params: Promise<{ id: string }> }
 ) {
-  await ensureSocialReady();
+  await ensureSocialReady(true);
   const { id } = await context.params;
   const store = loadSocialStore();
   const idx = store.templates.findIndex((t) => t.id === id);
@@ -163,10 +193,18 @@ export async function DELETE(
     return NextResponse.json({ error: 'Template not found.' }, { status: 404 });
   }
 
-  const [removed] = store.templates.splice(idx, 1);
-  removeSocialFile('templates', removed.filename);
-  deleteSocialRowInSupabase('social_templates', removed.id);
-  saveSocialStore(store);
+  const target = store.templates[idx];
+  try {
+    await deleteTemplatePermanently(target);
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : 'Could not delete template.' },
+      { status: 500 }
+    );
+  }
+
+  store.templates.splice(idx, 1);
+  saveSocialStore(store, true);
 
   const dbStatus = await getSocialDbStatus(false);
   return NextResponse.json({

@@ -171,7 +171,7 @@ export function buildWorkspaceResponse(
 export function removeFileIfExists(category: MediaCategory, filename?: string): void {
   if (!filename) return;
   const target = resolveSafeDataPath(category, filename);
-  if (target && fs.existsSync(target)) {
+  if (target && fs.existsSync(/*turbopackIgnore: true*/ target)) {
     try {
       fs.unlinkSync(target);
     } catch {

@@ -162,7 +162,7 @@ export async function POST(
     }
     return NextResponse.json({ error: message }, { status: 500 });
   } finally {
-    if (tmpCompactMp3 && fs.existsSync(tmpCompactMp3)) {
+    if (tmpCompactMp3 && fs.existsSync(/*turbopackIgnore: true*/ tmpCompactMp3)) {
       try {
         fs.unlinkSync(tmpCompactMp3);
       } catch {
