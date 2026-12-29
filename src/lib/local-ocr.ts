@@ -734,11 +734,100 @@ function detectTikTokFollowingList(lines: OcrLineItem[]): DetectedProfileRegions
   };
 }
 
+function trimInstagramUiWords(
+  line: OcrLineItem,
+  config: PlatformOcrConfig
+): { xmin: number; ymin: number; xmax: number; ymax: number; text: string } {
+  const words = line.words.filter((w) => w.text.trim().length > 0);
+  if (words.length === 0) {
+    return {
+      xmin: line.xmin,
+      ymin: line.ymin,
+      xmax: line.xmax,
+      ymax: line.ymax,
+      text: line.clean,
+    };
+  }
+
+  const kept = words.filter((w) => {
+    const raw = w.text.trim();
+    const clean = raw.toLowerCase().replace(/[^\w]/g, '');
+    // Drop pure punctuation / back-arrow / icon fragments (e.g. "«", "—", "·")
+    if (clean.length === 0) return false;
+    // Drop right-side action buttons & truncated OCR variants (e.g. "Followin,", "Fallow")
+    if (w.xmin >= 640) {
+      if (
+        config.ignoreWords.has(clean) ||
+        /^follow/.test(clean) ||
+        /^fallow/.test(clean) ||
+        /^messag/.test(clean) ||
+        /^request/.test(clean) ||
+        clean.length <= 2
+      ) {
+        return false;
+      }
+    }
+    if (
+      clean === 'follow' ||
+      clean === 'following' ||
+      clean === 'followin' ||
+      clean === 'fallow' ||
+      clean === 'message' ||
+      clean === 'verified'
+    ) {
+      return false;
+    }
+    return true;
+  });
+
+  // If there is a real word in the main text column, drop tiny avatar/edge fragments far to the left
+  const mainLeftTrimmed = kept.filter((w, idx) => {
+    if (idx === 0 && kept.length > 1 && w.xmax < 210) {
+      const clean = w.text.toLowerCase().replace(/[^\w]/g, '');
+      if (clean.length <= 2 || kept[1].xmin - w.xmax >= 25) {
+        return false;
+      }
+    }
+    return true;
+  });
+
+  const finalWords = mainLeftTrimmed.length > 0 ? mainLeftTrimmed : kept;
+  if (finalWords.length === 0) {
+    return {
+      xmin: line.xmin,
+      ymin: line.ymin,
+      xmax: line.xmax,
+      ymax: line.ymax,
+      text: line.clean,
+    };
+  }
+
+  return {
+    xmin: Math.min(...finalWords.map((w) => w.xmin)),
+    ymin: Math.min(...finalWords.map((w) => w.ymin)),
+    xmax: Math.max(...finalWords.map((w) => w.xmax)),
+    ymax: Math.max(...finalWords.map((w) => w.ymax)),
+    text: finalWords.map((w) => w.text.trim()).join(' '),
+  };
+}
+
+function isInstagramCenteredHeader(box: {
+  xmin: number;
+  ymin: number;
+  xmax: number;
+  ymax: number;
+}): boolean {
+  const midX = (box.xmin + box.xmax) / 2;
+  // Instagram only centers usernames in the top navigation bar — never in feed/list rows
+  return box.ymin <= 115 && box.xmin >= 310 && box.xmax <= 690 && Math.abs(midX - 500) <= 55;
+}
+
 function detectStandardProfile(
   lines: OcrLineItem[],
   platform: SocialPlatform
 ): DetectedProfileRegions | null {
   const config = PLATFORM_OCR_CONFIG[platform] || PLATFORM_OCR_CONFIG.Other;
+  const isInstagram = platform === 'Instagram';
 
   // 1. First look for an explicit @handle word inside the platform's target vertical band
   if (config.preferAtHandle) {
@@ -758,7 +847,9 @@ function detectStandardProfile(
     if (atWords.length > 0) {
       atWords.sort((a, b) => a.word.ymin - b.word.ymin);
       const best = atWords[0].word;
-      const isCentered = best.xmin > 220 && best.xmax < 780 && Math.abs((best.xmin + best.xmax) / 2 - 500) < 90;
+      const isCentered = isInstagram
+        ? isInstagramCenteredHeader(best)
+        : best.xmin > 220 && best.xmax < 780 && Math.abs((best.xmin + best.xmax) / 2 - 500) < 90;
       return {
         editingMode: 'default',
         handleRegion: {
@@ -785,20 +876,29 @@ function detectStandardProfile(
 
   // 2. Fallback: topmost clean username/profile text below status bar
   const candidates = lines
-    .filter(
-      (l) =>
-        l.ymin >= config.minY &&
-        l.ymin <= config.maxY &&
-        l.xmin >= 60 &&
-        l.xmax <= 940 &&
-        !isUiChromeLine(l, config)
-    )
+    .filter((l) => {
+      if (l.ymin < config.minY || l.ymin > config.maxY) return false;
+      if (!isInstagram && (l.xmin < 60 || l.xmax > 940)) return false;
+      const probe = isInstagram ? trimInstagramUiWords(l, config) : null;
+      if (isInstagram && probe) {
+        if (probe.xmin < 40 || probe.xmax > 940) return false;
+        const clean = probe.text.toLowerCase().trim();
+        if (!clean || clean.length < 2) return false;
+        const tokens = clean.replace(/[^\w\s]/g, '').split(/\s+/).filter(Boolean);
+        if (tokens.length > 0 && tokens.every((t) => config.ignoreWords.has(t))) return false;
+        return true;
+      }
+      return !isUiChromeLine(l, config);
+    })
     .sort((a, b) => a.ymin - b.ymin);
 
   if (candidates.length === 0) return null;
-  const best = trimTrailingUiWords(candidates[0], config);
-  const isCentered =
-    best.xmin > 220 && best.xmax < 780 && Math.abs((best.xmin + best.xmax) / 2 - 500) < 100;
+  const best = isInstagram
+    ? trimInstagramUiWords(candidates[0], config)
+    : trimTrailingUiWords(candidates[0], config);
+  const isCentered = isInstagram
+    ? isInstagramCenteredHeader(best)
+    : best.xmin > 220 && best.xmax < 780 && Math.abs((best.xmin + best.xmax) / 2 - 500) < 100;
 
   return {
     editingMode: 'default',
