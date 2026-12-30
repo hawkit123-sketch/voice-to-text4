@@ -1,21 +1,53 @@
 {
   "templates": [
     {
-      "id": "6fa699a3-7488-4f96-aa16-53ed0a230a89",
-      "title": "Verify Permanent Renamed",
-      "platform": "Instagram",
-      "filename": "tpl-6fa699a3-6dd8.png",
-      "originalFilename": "verify-upload.png",
-      "mimeType": "image/png",
-      "sizeBytes": 1721,
-      "width": 240,
-      "height": 240,
-      "url": "/api/social/media/templates/tpl-6fa699a3-6dd8.png",
-      "storagePath": "templates/tpl-6fa699a3-6dd8.png",
+      "id": "b7e9f2c4-41d8-4a9b-9c31-6f17ecff0001",
+      "title": "TikTok Following List (aifue.ict)",
+      "platform": "TikTok",
+      "filename": "tpl-tiktok-aifue-ict.jpg",
+      "originalFilename": "Screenshot_2026-12-29-09-54-32-71_6d38f9fb71a3ceb6095a2b0c4b96ef6d_6f17ecff.jpg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 443042,
+      "width": 1080,
+      "height": 2400,
+      "url": "/api/social/media/templates/tpl-tiktok-aifue-ict.jpg",
+      "storagePath": "templates/tpl-tiktok-aifue-ict.jpg",
       "uploadedBy": null,
       "storageBackend": "supabase",
-      "createdAt": "2026-12-29T08:46:07.587Z",
-      "updatedAt": "2026-12-29T08:46:10.824Z"
+      "cachedRegions": {
+        "editingMode": "tiktok-following-display-name",
+        "profileCount": 9,
+        "theme": "light",
+        "summary": "TikTok Following list row 1 (exact pixel coordinates)",
+        "displayNameRegion": {
+          "ymin": 197,
+          "xmin": 236,
+          "ymax": 210,
+          "xmax": 490,
+          "originalText": "Karinaarchives",
+          "hasAtPrefix": false,
+          "align": "left",
+          "fontWeight": "bold",
+          "enabled": true,
+          "measuredFontSizePx": 43,
+          "measuredColorHex": "#000000"
+        },
+        "handleRegion": {
+          "ymin": 222,
+          "xmin": 236,
+          "ymax": 235,
+          "xmax": 511,
+          "originalText": "karinaarchivess",
+          "hasAtPrefix": false,
+          "align": "left",
+          "fontWeight": "normal",
+          "enabled": true,
+          "measuredFontSizePx": 42,
+          "measuredColorHex": "#000000"
+        }
+      },
+      "createdAt": "2026-12-29T23:51:33.407Z",
+      "updatedAt": "2026-12-29T23:51:33.407Z"
     },
     {
       "id": "4c47f158-495a-4be0-8420-2786bdcab7ae",
@@ -32,6 +64,61 @@
       "updatedAt": "2026-12-28T09:48:32.140Z"
     }
   ],
-  "generations": [],
+  "generations": [
+    {
+      "id": "8e55c76f-0202-4b1b-a508-7d5c7e527085",
+      "sourceUrl": "https://www.tiktok.com/@nzehdavid03/video/7724203578553879815",
+      "platform": "TikTok",
+      "username": "nzehdavid03",
+      "handle": "@nzehdavid03",
+      "displayNameUsed": "nzehdavid03",
+      "templateId": "b7e9f2c4-41d8-4a9b-9c31-6f17ecff0001",
+      "templateTitle": "TikTok Following List (aifue.ict)",
+      "pngFilename": "gen-8e55c76f.png",
+      "jpgFilename": "gen-8e55c76f.jpg",
+      "pngUrl": "/api/social/media/generated/gen-8e55c76f.png",
+      "jpgUrl": "/api/social/media/generated/gen-8e55c76f.jpg",
+      "pngSizeBytes": 947797,
+      "jpgSizeBytes": 232802,
+      "width": 1080,
+      "height": 2400,
+      "processingMs": 345,
+      "includeDisclosureBar": false,
+      "regions": {
+        "editingMode": "tiktok-following-display-name",
+        "profileCount": 9,
+        "theme": "light",
+        "summary": "TikTok Following list row 1 (exact pixel coordinates)",
+        "displayNameRegion": {
+          "ymin": 197,
+          "xmin": 236,
+          "ymax": 210,
+          "xmax": 490,
+          "originalText": "Karinaarchives",
+          "hasAtPrefix": false,
+          "align": "left",
+          "fontWeight": "bold",
+          "enabled": true,
+          "measuredFontSizePx": 43,
+          "measuredColorHex": "#000000"
+        },
+        "handleRegion": {
+          "ymin": 222,
+          "xmin": 236,
+          "ymax": 235,
+          "xmax": 511,
+          "originalText": "karinaarchivess",
+          "hasAtPrefix": false,
+          "align": "left",
+          "fontWeight": "normal",
+          "enabled": true,
+          "measuredFontSizePx": 42,
+          "measuredColorHex": "#000000"
+        }
+      },
+      "engine": "gemini-vision-sharp",
+      "createdAt": "2026-12-29T23:51:37.564Z"
+    }
+  ],
   "downloads": []
 }

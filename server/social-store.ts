@@ -1068,21 +1068,221 @@ export async function deleteTemplateFromSupabase(
   return { storageWarning };
 }
 
+const PERMANENT_SEED_TEMPLATES: Array<{
+  id: string;
+  title: string;
+  platform: SocialPlatform;
+  filename: string;
+  originalFilename: string;
+  sourceAssetRelPath: string;
+  mimeType: 'image/png' | 'image/jpeg';
+  width: number;
+  height: number;
+  createdAt: string;
+  cachedRegions: DetectedProfileRegions;
+}> = [
+  {
+    id: 'b7e9f2c4-41d8-4a9b-9c31-6f17ecff0001',
+    title: 'TikTok Following List (aifue.ict)',
+    platform: 'TikTok',
+    filename: 'tpl-tiktok-aifue-ict.jpg',
+    originalFilename:
+      'Screenshot_2026-12-29-09-54-32-71_6d38f9fb71a3ceb6095a2b0c4b96ef6d_6f17ecff.jpg',
+    sourceAssetRelPath:
+      'public/assets/aistudio/Screenshot_2026-12-29-09-54-32-71_6d38f9fb71a3ceb6095a2b0c4b96ef6d_6f17ecff.jpg',
+    mimeType: 'image/jpeg',
+    width: 1080,
+    height: 2400,
+    createdAt: '2026-12-29T15:50:30.000Z',
+    cachedRegions: {
+      editingMode: 'tiktok-following-display-name',
+      profileCount: 9,
+      theme: 'light',
+      summary: 'TikTok Following list row 1 (exact pixel coordinates)',
+      displayNameRegion: {
+        ymin: 197,
+        xmin: 236,
+        ymax: 210,
+        xmax: 490,
+        originalText: 'Karinaarchives',
+        hasAtPrefix: false,
+        align: 'left',
+        fontWeight: 'bold',
+        enabled: true,
+        measuredFontSizePx: 43,
+        measuredColorHex: '#000000',
+      },
+      handleRegion: {
+        ymin: 222,
+        xmin: 236,
+        ymax: 235,
+        xmax: 511,
+        originalText: 'karinaarchivess',
+        hasAtPrefix: false,
+        align: 'left',
+        fontWeight: 'normal',
+        enabled: true,
+        measuredFontSizePx: 42,
+        measuredColorHex: '#000000',
+      },
+    },
+  },
+];
+
+let seedSyncedInProcess = false;
+
+function restoreBundledSeedFile(filename: string): boolean {
+  const seed = PERMANENT_SEED_TEMPLATES.find((s) => s.filename === filename);
+  if (!seed) return false;
+  const srcPath = path.resolve(/*turbopackIgnore: true*/ process.cwd(), seed.sourceAssetRelPath);
+  const dstPath = resolveSafeSocialPath('templates', seed.filename);
+  if (!dstPath || !fs.existsSync(/*turbopackIgnore: true*/ srcPath)) return false;
+  try {
+    ensureSocialDirs();
+    fs.copyFileSync(srcPath, dstPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function ensurePermanentSeedTemplates(): Promise<void> {
+  const store = loadSocialStore();
+  let changed = false;
+
+  for (const seed of PERMANENT_SEED_TEMPLATES) {
+    const srcPath = path.resolve(/*turbopackIgnore: true*/ process.cwd(), seed.sourceAssetRelPath);
+    const dstPath = resolveSafeSocialPath('templates', seed.filename);
+    if (!dstPath || !fs.existsSync(/*turbopackIgnore: true*/ srcPath)) continue;
+
+    if (!fs.existsSync(/*turbopackIgnore: true*/ dstPath)) {
+      try {
+        fs.copyFileSync(srcPath, dstPath);
+      } catch {
+        continue;
+      }
+    }
+
+    const buf = fs.readFileSync(srcPath);
+    const existing = store.templates.find((t) => t.id === seed.id);
+
+    if (!existing) {
+      let savedTpl: ScreenshotTemplate = {
+        id: seed.id,
+        title: seed.title,
+        platform: seed.platform,
+        filename: seed.filename,
+        originalFilename: seed.originalFilename,
+        mimeType: seed.mimeType,
+        sizeBytes: buf.length,
+        width: seed.width,
+        height: seed.height,
+        url: `/api/social/media/templates/${seed.filename}`,
+        storagePath: `templates/${seed.filename}`,
+        storageBackend: 'local-disk',
+        cachedRegions: seed.cachedRegions,
+        createdAt: seed.createdAt,
+        updatedAt: seed.createdAt,
+      };
+      try {
+        const res = await saveTemplatePermanently({
+          id: seed.id,
+          title: seed.title,
+          platform: seed.platform,
+          filename: seed.filename,
+          originalFilename: seed.originalFilename,
+          mimeType: seed.mimeType,
+          buffer: buf,
+          width: seed.width,
+          height: seed.height,
+          cachedRegions: seed.cachedRegions,
+        });
+        savedTpl = res.template;
+      } catch {
+        // Keep bundled local copy active even if Supabase is temporarily unreachable
+      }
+      store.templates.unshift(savedTpl);
+      changed = true;
+    } else if (!seedSyncedInProcess) {
+      // Ensure the permanent TikTok screenshot stays uploaded in Supabase Storage/DB on startup
+      try {
+        const probe = await probeSocialSupabase(false);
+        const client = getSupabaseAdminClient();
+        if (client && probe.storageReady) {
+          await client.storage
+            .from(SOCIAL_TEMPLATE_BUCKET)
+            .upload(`templates/${seed.filename}`, buf, {
+              contentType: seed.mimeType,
+              upsert: true,
+              cacheControl: '31536000',
+            });
+          existing.storagePath = `templates/${seed.filename}`;
+          existing.storageBackend = 'supabase';
+          changed = true;
+        }
+        if (client && probe.schemaReady && probe.activeTable === 'screenshot_templates') {
+          await client.from(SOCIAL_TEMPLATE_TABLE).upsert(
+            {
+              id: seed.id,
+              title: existing.title || seed.title,
+              platform: 'TikTok',
+              storage_path: `templates/${seed.filename}`,
+              image_url: `/api/social/media/templates/${seed.filename}`,
+              original_filename: seed.originalFilename,
+              file_type: seed.mimeType,
+              file_size: buf.length,
+              width: seed.width,
+              height: seed.height,
+              cached_regions: existing.cachedRegions || seed.cachedRegions,
+              created_at: existing.createdAt || seed.createdAt,
+              updated_at: new Date().toISOString(),
+              uploaded_by: 'permanent-seed',
+            },
+            { onConflict: 'id' }
+          );
+        } else if (client && probe.schemaReady && probe.activeTable === 'social_templates') {
+          await client.from(SOCIAL_LEGACY_TEMPLATE_TABLE).upsert(
+            {
+              id: seed.id,
+              title: existing.title || seed.title,
+              platform: 'TikTok',
+              filename: seed.filename,
+              created_at: existing.createdAt || seed.createdAt,
+              updated_at: new Date().toISOString(),
+              data: { ...existing, platform: 'TikTok', storageBackend: 'supabase' },
+            },
+            { onConflict: 'id' }
+          );
+        }
+      } catch {
+        // Keep bundled copy working smoothly even if remote sync fails temporarily
+      }
+    }
+  }
+
+  seedSyncedInProcess = true;
+  if (changed) {
+    saveSocialStore(store, true);
+  }
+}
+
 /**
  * Loads fresh templates from Supabase when configured and ready (source of truth across devices/restarts),
- * while preserving any local-only legacy templates until an admin migrates them.
+ * while preserving any local-only legacy templates and keeping permanent seeded templates available.
  */
 export async function ensureSocialReady(forceRefreshTemplates = false): Promise<void> {
   ensureSocialDirs();
 
   if (forceRefreshTemplates) {
     await refreshTemplatesFromSupabase(!probeCache.schemaReady || !probeCache.storageReady);
+    await ensurePermanentSeedTemplates();
     return;
   }
 
   if (!hydratePromise) {
     hydratePromise = (async () => {
       await refreshTemplatesFromSupabase(false);
+      await ensurePermanentSeedTemplates();
     })();
   }
   await hydratePromise;
@@ -1333,6 +1533,9 @@ export async function restoreSocialMediaFromStorage(
     } catch {
       // try next fallback
     }
+  }
+  if (category === 'templates' && restoreBundledSeedFile(filename)) {
+    return true;
   }
   return false;
 }

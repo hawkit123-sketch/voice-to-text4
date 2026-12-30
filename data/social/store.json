@@ -1,6 +1,55 @@
 {
   "templates": [
     {
+      "id": "b7e9f2c4-41d8-4a9b-9c31-6f17ecff0001",
+      "title": "TikTok Following List (aifue.ict)",
+      "platform": "TikTok",
+      "filename": "tpl-tiktok-aifue-ict.jpg",
+      "originalFilename": "Screenshot_2026-12-29-09-54-32-71_6d38f9fb71a3ceb6095a2b0c4b96ef6d_6f17ecff.jpg",
+      "mimeType": "image/jpeg",
+      "sizeBytes": 443042,
+      "width": 1080,
+      "height": 2400,
+      "url": "/api/social/media/templates/tpl-tiktok-aifue-ict.jpg",
+      "storagePath": "templates/tpl-tiktok-aifue-ict.jpg",
+      "uploadedBy": null,
+      "storageBackend": "supabase",
+      "cachedRegions": {
+        "editingMode": "tiktok-following-display-name",
+        "profileCount": 9,
+        "theme": "light",
+        "summary": "TikTok Following list row 1 (exact pixel coordinates)",
+        "displayNameRegion": {
+          "ymin": 197,
+          "xmin": 236,
+          "ymax": 210,
+          "xmax": 490,
+          "originalText": "Karinaarchives",
+          "hasAtPrefix": false,
+          "align": "left",
+          "fontWeight": "bold",
+          "enabled": true,
+          "measuredFontSizePx": 43,
+          "measuredColorHex": "#000000"
+        },
+        "handleRegion": {
+          "ymin": 222,
+          "xmin": 236,
+          "ymax": 235,
+          "xmax": 511,
+          "originalText": "karinaarchivess",
+          "hasAtPrefix": false,
+          "align": "left",
+          "fontWeight": "normal",
+          "enabled": true,
+          "measuredFontSizePx": 42,
+          "measuredColorHex": "#000000"
+        }
+      },
+      "createdAt": "2026-12-29T23:51:33.407Z",
+      "updatedAt": "2026-12-29T23:51:33.407Z"
+    },
+    {
       "id": "4c47f158-495a-4be0-8420-2786bdcab7ae",
       "title": "Screenshot 2026 12 28 09 03 46 41 08626e35eb99698b0717ca70323a2481",
       "platform": "Instagram",
